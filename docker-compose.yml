@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  pr-review-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pr-review-agent
+    restart: unless-stopped
+    ports:
+      - "${PORT:-4242}:3000"
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - PORT=3000
+      - GITLAB_URL=${GITLAB_URL}
+      - GITLAB_TOKEN=${GITLAB_TOKEN}
+      - GITLAB_WEBHOOK_SECRET=${GITLAB_WEBHOOK_SECRET}
+      - AI_PROVIDER=${AI_PROVIDER:-openai}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4-turbo-preview}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-1.5-pro}
+      - MAX_FILES_PER_REVIEW=${MAX_FILES_PER_REVIEW:-50}
+      - MAX_DIFF_SIZE_KB=${MAX_DIFF_SIZE_KB:-500}
+      - REVIEW_TIMEOUT_MS=${REVIEW_TIMEOUT_MS:-120000}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - pr-review-network
+
+networks:
+  pr-review-network:
+    driver: bridge
